@@ -8,12 +8,14 @@
         <meta name="apple-mobile-web-app-capable" content="yes">
         <link rel="stylesheet" href="css/leaflet.css">
         <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/L.Control.Locate.min.css">
         <link rel="stylesheet" href="css/qgis2web.css">
         <link rel="stylesheet" href="css/fontawesome-all.min.css">
         <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
         <style>
         #map {
-            width: 1846px;
+            width: 1656px;
             height: 915px;
         }
         </style>
@@ -25,6 +27,7 @@
         <script src="js/qgis2web_expressions.js"></script>
         <script src="js/leaflet.js"></script>
         <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/L.Control.Locate.min.js"></script>
         <script src="js/multi-style-layer.js"></script>
         <script src="js/leaflet-svg-shape-markers.min.js"></script>
         <script src="js/leaflet.rotatedMarker.js"></script>
@@ -35,17 +38,18 @@
         <script src="js/labelgun.min.js"></script>
         <script src="js/labels.js"></script>
         <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
         <script src="data/Limites_Estadales_1.js"></script>
         <script src="data/Limites_Municipales_2.js"></script>
         <script src="data/Vialidad_3.js"></script>
         <script src="data/Capital_Estado_4.js"></script>
-        <script src="data/Canteras_5.js"></script>
-        <script src="data/Construpatria_6.js"></script>
-        <script src="data/CanterasParcela_7.js"></script>
+        <script src="data/Canteras_Polyg_5.js"></script>
+        <script src="data/Canteras_6.js"></script>
+        <script src="data/Construpatria_7.js"></script>
         <script>
         var map = L.map('map', {
             zoomControl:false, maxZoom:28, minZoom:1
-        }).fitBounds([[5.173342613637388,-75.41284192223262],[14.514142613635514,-56.547085952904524]]);
+        }).fitBounds([[10.0648364853088,-67.51923998644035],[10.991150339258779,-65.84112047446526]]);
         var hash = new L.Hash(map);
         map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
         var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
@@ -131,30 +135,20 @@
             this._div.innerHTML = '<h2>Canteras (QFieldCloud)</h2>';
         };
         title.addTo(map);
-        var abstract = new L.Control({'position':'topleft'});
-        abstract.onAdd = function (map) {
-            this._div = L.DomUtil.create('div',
-            'leaflet-control abstract');
-            this._div.id = 'abstract'
-                this._div.setAttribute("onmouseenter", "abstract.show()");
-                this._div.setAttribute("onmouseleave", "abstract.hide()");
-                this.hide();
-                return this._div;
-            };
-            abstract.hide = function () {
-                this._div.classList.remove("abstractUncollapsed");
-                this._div.classList.add("abstract");
-                this._div.innerHTML = 'i'
-            }
-            abstract.show = function () {
-                this._div.classList.remove("abstract");
-                this._div.classList.add("abstractUncollapsed");
-                this._div.innerHTML = 'Registro Nacional de Canteras, para consulta del sector construcción, desarrollado por la VSOPYS, en fecha noviembre de 2026.<br /><br />Fuente: Fichas Técnicas de PDVSA 2011-2013 y Visita a Canteras para actualización de datos y registro por FUNDALANAVIAL.';
-        };
-        abstract.addTo(map);
         var zoomControl = L.control.zoom({
             position: 'topleft'
         }).addTo(map);
+        L.control.locate({locateOptions: {maxZoom: 19}}).addTo(map);
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'meters',
+            secondaryLengthUnit: 'kilometers',
+            primaryAreaUnit: 'sqmeters',
+            secondaryAreaUnit: 'hectares'
+        });
+        measureControl.addTo(map);
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].innerHTML = '';
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].className += ' fas fa-ruler';
         var bounds_group = new L.featureGroup([]);
         function setBounds() {
         }
@@ -475,8 +469,78 @@
         ]});
         bounds_group.addLayer(layer_Capital_Estado_4);
         map.addLayer(layer_Capital_Estado_4);
-        function pop_Canteras_5(feature, layer) {
+        function pop_Canteras_Polyg_5(feature, layer) {
             var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Nombre_Can" colspan="2"><strong>Nombre de la Cantera</strong><br />' + (feature.properties['Nombre_Can'] !== null ? autolinker.link(String(feature.properties['Nombre_Can']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Area_HA" colspan="2"><strong>Área de la Cantera (HA)</strong><br />' + (feature.properties['Area_HA'] !== null ? autolinker.link(String(feature.properties['Area_HA']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Estado" colspan="2"><strong>Estado</strong><br />' + (feature.properties['Estado'] !== null ? autolinker.link(String(feature.properties['Estado']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Municipio" colspan="2"><strong>Municipio</strong><br />' + (feature.properties['Municipio'] !== null ? autolinker.link(String(feature.properties['Municipio']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Parroquia" colspan="2"><strong>Parroquia</strong><br />' + (feature.properties['Parroquia'] !== null ? autolinker.link(String(feature.properties['Parroquia']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Inspeccion" colspan="2"><strong>Fecha de Inspección</strong><br />' + (feature.properties['Inspeccion'] !== null ? autolinker.link(String(feature.properties['Inspeccion']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Ente" colspan="2"><strong>Ente Responsable de la Inspección</strong><br />' + (feature.properties['Ente'] !== null ? autolinker.link(String(feature.properties['Ente']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Tecnico" colspan="2"><strong>Técnico Responsable de la Inspección</strong><br />' + (feature.properties['Tecnico'] !== null ? autolinker.link(String(feature.properties['Tecnico']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Canteras_Polyg_5_0() {
+            return {
+                pane: 'pane_Canteras_Polyg_5',
+                opacity: 1,
+                color: 'rgba(77,175,74,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 4.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Canteras_Polyg_5');
+        map.getPane('pane_Canteras_Polyg_5').style.zIndex = 405;
+        map.getPane('pane_Canteras_Polyg_5').style['mix-blend-mode'] = 'normal';
+        var layer_Canteras_Polyg_5 = new L.geoJson(json_Canteras_Polyg_5, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Canteras_Polyg_5',
+            layerName: 'layer_Canteras_Polyg_5',
+            pane: 'pane_Canteras_Polyg_5',
+            onEachFeature: pop_Canteras_Polyg_5,
+            style: style_Canteras_Polyg_5_0,
+        });
+        bounds_group.addLayer(layer_Canteras_Polyg_5);
+        map.addLayer(layer_Canteras_Polyg_5);
+        function pop_Canteras_6(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
                     <tr>\
                         <td class="visible-with-data" id="ID_Cantera" colspan="2"><strong>Código de la Cantera</strong><br />' + (feature.properties['ID_Cantera'] !== null ? autolinker.link(String(feature.properties['ID_Cantera']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
                     </tr>\
@@ -493,7 +557,7 @@
                         <td class="visible-with-data" id="Parroquia" colspan="2"><strong>Parroquia</strong><br />' + (feature.properties['Parroquia'] !== null ? autolinker.link(String(feature.properties['Parroquia']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
                     </tr>\
                     <tr>\
-                        <td class="visible-with-data" id="Sitio" colspan="2"><strong>Sector</strong><br />' + (feature.properties['Sitio'] !== null ? autolinker.link(String(feature.properties['Sitio']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                        <td class="visible-with-data" id="Sitio" colspan="2"><strong>Sitio</strong><br />' + (feature.properties['Sitio'] !== null ? autolinker.link(String(feature.properties['Sitio']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
                     </tr>\
                     <tr>\
                         <td class="visible-with-data" id="Direc_Can" colspan="2"><strong>Dirección Detallada</strong><br />' + (feature.properties['Direc_Can'] !== null ? autolinker.link(String(feature.properties['Direc_Can']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
@@ -562,6 +626,9 @@
                         <td class="visible-with-data" id="WEB_Can" colspan="2"><strong>Link de Consulta y Contacto de la Cantera</strong><br />' + (feature.properties['WEB_Can'] !== null ? autolinker.link(String(feature.properties['WEB_Can']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
                     </tr>\
                     <tr>\
+                        <td class="visible-with-data" id="INFOR_YACI" colspan="2"><strong>INFOR_YACI</strong><br />' + (feature.properties['INFOR_YACI'] !== null ? autolinker.link(String(feature.properties['INFOR_YACI']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
                         <td class="visible-with-data" id="Emplead" colspan="2"><strong>Cantidad de Empleados</strong><br />' + (feature.properties['Emplead'] !== null ? autolinker.link(String(feature.properties['Emplead']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
                     </tr>\
                     <tr>\
@@ -582,6 +649,9 @@
                     <tr>\
                         <td class="visible-with-data" id="Oper_Entre" colspan="2"><strong>Nombre y Cargo del Operador Entrevistado</strong><br />' + (feature.properties['Oper_Entre'] !== null ? autolinker.link(String(feature.properties['Oper_Entre']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
                     </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Tam_Pied" colspan="2"><strong>Tamaño de Piedra</strong><br />' + (feature.properties['Tam_Pied'] !== null ? autolinker.link(String(feature.properties['Tam_Pied']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
                 </table>';
             var content = removeEmptyRowsFromPopupContent(popupContent, feature);
 			layer.on('popupopen', function(e) {
@@ -590,11 +660,11 @@
 			layer.bindPopup(content, { maxHeight: 400 });
         }
 
-        function style_Canteras_5_0(feature) {
+        function style_Canteras_6_0(feature) {
             switch(String(feature.properties['Status_Op'])) {
                 case 'Activa':
                     return {
-                pane: 'pane_Canteras_5',
+                pane: 'pane_Canteras_6',
                 radius: 6.0,
                 opacity: 1,
                 color: 'rgba(255,255,255,1.0)',
@@ -610,7 +680,7 @@
                     break;
                 case 'Con Restricciones / Inactiva Temporal':
                     return {
-                pane: 'pane_Canteras_5',
+                pane: 'pane_Canteras_6',
                 radius: 6.0,
                 opacity: 1,
                 color: 'rgba(255,255,255,1.0)',
@@ -626,7 +696,7 @@
                     break;
                 case 'Cerrada / Agotada':
                     return {
-                pane: 'pane_Canteras_5',
+                pane: 'pane_Canteras_6',
                 radius: 6.0,
                 opacity: 1,
                 color: 'rgba(255,255,255,1.0)',
@@ -642,7 +712,7 @@
                     break;
                 default:
                     return {
-                pane: 'pane_Canteras_5',
+                pane: 'pane_Canteras_6',
                 radius: 6.0,
                 opacity: 1,
                 color: 'rgba(255,255,255,1.0)',
@@ -658,30 +728,48 @@
                     break;
             }
         }
-        map.createPane('pane_Canteras_5');
-        map.getPane('pane_Canteras_5').style.zIndex = 405;
-        map.getPane('pane_Canteras_5').style['mix-blend-mode'] = 'normal';
-        var layer_Canteras_5 = new L.geoJson(json_Canteras_5, {
+        map.createPane('pane_Canteras_6');
+        map.getPane('pane_Canteras_6').style.zIndex = 406;
+        map.getPane('pane_Canteras_6').style['mix-blend-mode'] = 'normal';
+        var layer_Canteras_6 = new L.geoJson(json_Canteras_6, {
             attribution: '',
             interactive: true,
-            dataVar: 'json_Canteras_5',
-            layerName: 'layer_Canteras_5',
-            pane: 'pane_Canteras_5',
-            onEachFeature: pop_Canteras_5,
+            dataVar: 'json_Canteras_6',
+            layerName: 'layer_Canteras_6',
+            pane: 'pane_Canteras_6',
+            onEachFeature: pop_Canteras_6,
             pointToLayer: function (feature, latlng) {
                 var context = {
                     feature: feature,
                     variables: {}
                 };
-                return L.circleMarker(latlng, style_Canteras_5_0(feature));
+                return L.circleMarker(latlng, style_Canteras_6_0(feature));
             },
         });
-        bounds_group.addLayer(layer_Canteras_5);
-        map.addLayer(layer_Canteras_5);
-        function pop_Construpatria_6(feature, layer) {
+        bounds_group.addLayer(layer_Canteras_6);
+        map.addLayer(layer_Canteras_6);
+        function pop_Construpatria_7(feature, layer) {
             var popupContent = '<table>\
                     <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Municipio" colspan="2"><strong>Municipio</strong><br />' + (feature.properties['Municipio'] !== null ? autolinker.link(String(feature.properties['Municipio']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Parroquia" colspan="2"><strong>Parroquia</strong><br />' + (feature.properties['Parroquia'] !== null ? autolinker.link(String(feature.properties['Parroquia']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
                         <td class="visible-with-data" id="Direc_Can" colspan="2"><strong>Dirección Detallada</strong><br />' + (feature.properties['Direc_Can'] !== null ? autolinker.link(String(feature.properties['Direc_Can']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Este" colspan="2"><strong>Coordenada Este</strong><br />' + (feature.properties['Este'] !== null ? autolinker.link(String(feature.properties['Este']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Norte" colspan="2"><strong>Coordenada Norte</strong><br />' + (feature.properties['Norte'] !== null ? autolinker.link(String(feature.properties['Norte']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="ID_Constru" colspan="2"><strong>Código de Construpatria</strong><br />' + (feature.properties['ID_Constru'] !== null ? autolinker.link(String(feature.properties['ID_Constru']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
                     </tr>\
                     <tr>\
                         <td class="visible-with-data" id="Nombre_C" colspan="2"><strong>Nombre de Construpatria</strong><br />' + (feature.properties['Nombre_C'] !== null ? autolinker.link(String(feature.properties['Nombre_C']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
@@ -697,9 +785,9 @@
 			layer.bindPopup(content, { maxHeight: 400 });
         }
 
-        function style_Construpatria_6_0() {
+        function style_Construpatria_7_0() {
             return {
-                pane: 'pane_Construpatria_6',
+                pane: 'pane_Construpatria_7',
                 shape: 'diamond',
                 radius: 6.0,
                 opacity: 1,
@@ -714,92 +802,31 @@
                 interactive: true,
             }
         }
-        map.createPane('pane_Construpatria_6');
-        map.getPane('pane_Construpatria_6').style.zIndex = 406;
-        map.getPane('pane_Construpatria_6').style['mix-blend-mode'] = 'normal';
-        var layer_Construpatria_6 = new L.geoJson(json_Construpatria_6, {
+        map.createPane('pane_Construpatria_7');
+        map.getPane('pane_Construpatria_7').style.zIndex = 407;
+        map.getPane('pane_Construpatria_7').style['mix-blend-mode'] = 'normal';
+        var layer_Construpatria_7 = new L.geoJson(json_Construpatria_7, {
             attribution: '',
             interactive: true,
-            dataVar: 'json_Construpatria_6',
-            layerName: 'layer_Construpatria_6',
-            pane: 'pane_Construpatria_6',
-            onEachFeature: pop_Construpatria_6,
+            dataVar: 'json_Construpatria_7',
+            layerName: 'layer_Construpatria_7',
+            pane: 'pane_Construpatria_7',
+            onEachFeature: pop_Construpatria_7,
             pointToLayer: function (feature, latlng) {
                 var context = {
                     feature: feature,
                     variables: {}
                 };
-                return L.shapeMarker(latlng, style_Construpatria_6_0(feature));
+                return L.shapeMarker(latlng, style_Construpatria_7_0(feature));
             },
         });
-        bounds_group.addLayer(layer_Construpatria_6);
-        map.addLayer(layer_Construpatria_6);
-        function pop_CanterasParcela_7(feature, layer) {
-            var popupContent = '<table>\
-                    <tr>\
-                        <td class="visible-with-data" id="Nombre_Can" colspan="2"><strong>Nombre de la Cantera</strong><br />' + (feature.properties['Nombre_Can'] !== null ? autolinker.link(String(feature.properties['Nombre_Can']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <td class="visible-with-data" id="Area_HA" colspan="2"><strong>Área de la Cantera (HA)</strong><br />' + (feature.properties['Area_HA'] !== null ? autolinker.link(String(feature.properties['Area_HA']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <td class="visible-with-data" id="Estado" colspan="2"><strong>Estado</strong><br />' + (feature.properties['Estado'] !== null ? autolinker.link(String(feature.properties['Estado']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <td class="visible-with-data" id="Municipio" colspan="2"><strong>Municipio</strong><br />' + (feature.properties['Municipio'] !== null ? autolinker.link(String(feature.properties['Municipio']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <td class="visible-with-data" id="Parroquia" colspan="2"><strong>Parroquia</strong><br />' + (feature.properties['Parroquia'] !== null ? autolinker.link(String(feature.properties['Parroquia']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <td class="visible-with-data" id="Inspeccion" colspan="2"><strong>Fecha de Inspección</strong><br />' + (feature.properties['Inspeccion'] !== null ? autolinker.link(String(feature.properties['Inspeccion']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <td class="visible-with-data" id="Ente" colspan="2"><strong>Ente Responsable de la Inspección</strong><br />' + (feature.properties['Ente'] !== null ? autolinker.link(String(feature.properties['Ente']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <td class="visible-with-data" id="Tecnico" colspan="2"><strong>Técnico Responsable de la Inspección</strong><br />' + (feature.properties['Tecnico'] !== null ? autolinker.link(String(feature.properties['Tecnico']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                </table>';
-            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
-			layer.on('popupopen', function(e) {
-				addClassToPopupIfMedia(content, e.popup);
-			});
-			layer.bindPopup(content, { maxHeight: 400 });
-        }
-
-        function style_CanterasParcela_7_0() {
-            return {
-                pane: 'pane_CanterasParcela_7',
-                opacity: 1,
-                color: 'rgba(77,175,74,1.0)',
-                dashArray: '',
-                lineCap: 'square',
-                lineJoin: 'bevel',
-                weight: 4.0,
-                fillOpacity: 0,
-                interactive: true,
-            }
-        }
-        map.createPane('pane_CanterasParcela_7');
-        map.getPane('pane_CanterasParcela_7').style.zIndex = 407;
-        map.getPane('pane_CanterasParcela_7').style['mix-blend-mode'] = 'normal';
-        var layer_CanterasParcela_7 = new L.geoJson(json_CanterasParcela_7, {
-            attribution: '',
-            interactive: true,
-            dataVar: 'json_CanterasParcela_7',
-            layerName: 'layer_CanterasParcela_7',
-            pane: 'pane_CanterasParcela_7',
-            onEachFeature: pop_CanterasParcela_7,
-            style: style_CanterasParcela_7_0,
-        });
-        bounds_group.addLayer(layer_CanterasParcela_7);
-        map.addLayer(layer_CanterasParcela_7);
+        bounds_group.addLayer(layer_Construpatria_7);
+        map.addLayer(layer_Construpatria_7);
         var overlaysTree = [
         {label: '<b>SHP</b>',  selectAllCheckbox: true, children: [
-            {label: '<img src="legend/CanterasParcela_7.png" /> Canteras Parcela', layer: layer_CanterasParcela_7},
-            {label: '<img src="legend/Construpatria_6.png" /> Construpatria', layer: layer_Construpatria_6},
-            {label: 'Canteras<br /><table><tr><td style="text-align: center;"><img src="legend/Canteras_5_Activa0.png" /></td><td>Activa</td></tr><tr><td style="text-align: center;"><img src="legend/Canteras_5_ConRestriccionesInactivaTemporal1.png" /></td><td>Con Restricciones / Inactiva Temporal</td></tr><tr><td style="text-align: center;"><img src="legend/Canteras_5_CerradaAgotada2.png" /></td><td>Cerrada / Agotada</td></tr><tr><td style="text-align: center;"><img src="legend/Canteras_5_SinInformación3.png" /></td><td>Sin Información</td></tr></table>', layer: layer_Canteras_5},
+            {label: '<img src="legend/Construpatria_7.png" /> Construpatria', layer: layer_Construpatria_7},
+            {label: 'Canteras<br /><table><tr><td style="text-align: center;"><img src="legend/Canteras_6_Activa0.png" /></td><td>Activa</td></tr><tr><td style="text-align: center;"><img src="legend/Canteras_6_ConRestriccionesInactivaTemporal1.png" /></td><td>Con Restricciones / Inactiva Temporal</td></tr><tr><td style="text-align: center;"><img src="legend/Canteras_6_CerradaAgotada2.png" /></td><td>Cerrada / Agotada</td></tr><tr><td style="text-align: center;"><img src="legend/Canteras_6_SinInformación3.png" /></td><td>Sin Información</td></tr></table>', layer: layer_Canteras_6},
+            {label: '<img src="legend/Canteras_Polyg_5.png" /> Canteras_Polyg', layer: layer_Canteras_Polyg_5},
             {label: '<img src="legend/Capital_Estado_4.png" /> Capital_Estado', layer: layer_Capital_Estado_4},
             {label: '<img src="legend/Vialidad_3.png" /> Vialidad', layer: layer_Vialidad_3},
             {label: '<img src="legend/Limites_Municipales_2.png" /> Limites_Municipales', layer: layer_Limites_Municipales_2},
@@ -836,7 +863,7 @@
                 feature: layer.feature,
                 variables: {}
             };
-            layer.bindTooltip((layer.feature.properties['Entidad'] !== null?String('<div style="color: #ffffff; font-size: 12pt; font-weight: bold; font-family: \'Times New Roman\', sans-serif;">' + layer.feature.properties['Entidad']).replace(/\\n/g, '<br>') + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_Limites_Estadales_1'});
+            layer.bindTooltip((exp_label_Limites_Estadales_1_eval_expression(context) !== null?String('<div style="color: #ffffff; font-size: 12pt; font-weight: bold; font-family: \'Times New Roman\', sans-serif;">' + exp_label_Limites_Estadales_1_eval_expression(context)).replace(/\\n/g, '<br>') + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_Limites_Estadales_1'});
             labels.push(layer);
             totalMarkers += 1;
               layer.added = true;
